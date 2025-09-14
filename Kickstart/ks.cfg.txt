@@ -1,0 +1,39 @@
+# Sample Kickstart for ESXi Unattended Installation
+
+# قبول کردن لایسنس
+vmaccepteula
+
+# پسورد root
+rootpw VMware123!
+
+# انتخاب دیسک برای نصب (مثلاً اولین دیسک)
+install --firstdisk --overwritevmfs
+
+# تنظیمات شبکه (static)
+network --bootproto=static --ip=192.168.1.50 --netmask=255.255.255.0 --gateway=192.168.1.1 --nameserver=8.8.8.8 --hostname=esxi-auto.local
+
+# زبان و کیبورد
+keyboard 'US Default'
+reboot
+
+# بعد از نصب (Post Install Script)
+%firstboot --interpreter=busybox
+
+# فعال‌سازی SSH و ESXi Shell
+vim-cmd hostsvc/enable_ssh
+vim-cmd hostsvc/start_ssh
+vim-cmd hostsvc/enable_esx_shell
+vim-cmd hostsvc/start_esx_shell
+
+# تنظیم NTP
+esxcli system ntp set --server=0.pool.ntp.org,1.pool.ntp.org
+esxcli system ntp set --enabled true
+/etc/init.d/ntpd start
+
+# ایجاد یک vSwitch و Portgroup
+esxcli network vswitch standard add --vswitch-name=vSwitch1
+esxcli network vswitch standard portgroup add --portgroup-name=VM_Network --vswitch-name=vSwitch1
+esxcli network vswitch standard uplink add --uplink-name=vmnic1 --vswitch-name=vSwitch1
+
+# اتمام اسکریپت
+%firstboot --end
